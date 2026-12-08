@@ -1,0 +1,31 @@
+# Secretos / entorno
+.env
+.env.*
+!.env.example
+
+# Go
+backend/bin/
+backend/tmp/
+*.test
+*.out
+coverage.*
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+
+# Docker / datos locales
+deploy/data/
+*.log
+
+# IDE / SO
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
