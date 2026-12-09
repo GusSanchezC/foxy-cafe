@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Foxy Inventario API
+  version: 0.0.1
+  description: |
+    Contrato único de la API de Foxy Inventario. Solo ARQ lo modifica.
+    Errores en formato RFC 9457 (`application/problem+json`).
+servers:
+  - url: http://localhost:8080
+    description: Desarrollo
+tags:
+  - name: health
+    description: Estado del servicio
+paths:
+  /api/v1/health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Estado de la API, PostgreSQL y MongoDB
+      description: Endpoint público, sin autenticación. Responde 200 si todo está operativo y 503 si alguna dependencia falla.
+      security: []
+      responses:
+        "200":
+          description: API y dependencias operativas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+                time: "2026-12-09T15:00:00Z"
+                components:
+                  api: { status: up }
+                  postgres: { status: up, latencyMs: 2 }
+                  mongo: { status: up, latencyMs: 3 }
+        "503":
+          description: Al menos una dependencia no está disponible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: degraded
+                time: "2026-12-09T15:00:00Z"
+                components:
+                  api: { status: up }
+                  postgres: { status: up, latencyMs: 2 }
+                  mongo: { status: down, detail: "tiempo de espera agotado" }
+components:
+  schemas:
+    ComponentStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [up, down]
+        latencyMs:
+          type: integer
+          minimum: 0
+          description: Latencia de la comprobación en milisegundos.
+        detail:
+          type: string
+          description: Motivo del fallo cuando `status` es `down`.
+    Health:
+      type: object
+      required: [status, time, components]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          description: "`ok` si todos los componentes están `up`; `degraded` en otro caso."
+        time:
+          type: string
+          format: date-time
+          description: Fecha y hora UTC de la comprobación (ISO 8601).
+        components:
+          type: object
+          required: [api, postgres, mongo]
+          properties:
+            api:
+              $ref: "#/components/schemas/ComponentStatus"
+            postgres:
+              $ref: "#/components/schemas/ComponentStatus"
+            mongo:
+              $ref: "#/components/schemas/ComponentStatus"
+    Problem:
+      type: object
+      description: Error según RFC 9457.
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
